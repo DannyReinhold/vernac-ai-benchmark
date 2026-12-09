@@ -1,0 +1,30 @@
+{
+  "id": "public-preview-1",
+  "visibility": "public-practice",
+  "tickets": [
+    {
+      "file": "batch-quantity.json",
+      "sha256": "eec589c5aa2c28279411a2430bc8d1b493335b9b5964f4f41cf430b84ea9ee06"
+    },
+    {
+      "file": "cycle-transition.json",
+      "sha256": "0638b1aba5e85e925ebd20c82b3b9febb64ff9745a64ec4d11586f7636da844d"
+    },
+    {
+      "file": "carrier-rule.json",
+      "sha256": "52ac6d615b00f40647a66bab01561436eef4027075a707f6565f4c45a913f8bf"
+    },
+    {
+      "file": "seal-repair.json",
+      "sha256": "10553cc33da437a94be15892d58b46b6e6d9b838086ba02ed274ea230b76e0c4"
+    },
+    {
+      "file": "valid-carrier.json",
+      "sha256": "3f49e816fcbabbd5a23633d63e0b6c1c182d7ea4d9f2c16f40e03e96b76325a2"
+    },
+    {
+      "file": "invalid-seal.json",
+      "sha256": "d5f3408ad873cbb297550049a637b40fd9ba366f348e8352d0b8d1b8a3114d9c"
+    }
+  ]
+}

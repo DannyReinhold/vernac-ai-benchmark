@@ -1,0 +1,4 @@
+**
+!Dockerfile.grader
+!grader-lib/
+!grader-lib/*.jar

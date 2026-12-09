@@ -1,0 +1,25 @@
+{
+  "id": "seal-repair",
+  "kind": "repair",
+  "skill": "aggregate-lifecycle",
+  "prompt": "Use namespace preview.sealrepair. Repair Cycle so seal changes OPEN to SEALED and rejects repeat calls with AlreadySealed. Keep its identity, phases and list.",
+  "start": {
+    "src/main/vernac/preview/sealrepair/model.vernac": "namespace preview.sealrepair;\nid CycleId;\nvalue Phase = OPEN | SEALED;\naggregate Cycle[CycleId](mut Phase phase) behavior {\n    modify void seal() vernac {\n        require (self phase == Phase OPEN) else AlreadySealed.\n        self phase = Phase OPEN.\n    }\n} list Cycles;\n",
+    "src/test/vernac/preview/sealrepair/smoke.vernac": "namespace preview.sealrepair;\nsuite WorkspaceSmoke {\n    scenario sealsOnce {\n        given item = Cycle(Phase.OPEN);\n        when item.seal();\n        expect item.phase equals Phase.SEALED;\n        when item.seal() rejects AlreadySealed;\n    }\n}\n"
+  },
+  "checks": {
+    "src/test/vernac/preview/sealrepair/checks.vernac": "namespace preview.sealrepair;\nsuite Contract {\n    scenario sealsOnce {\n        given item = Cycle(Phase.OPEN);\n        when item.seal();\n        expect item.phase equals Phase.SEALED;\n        when item.seal() rejects AlreadySealed;\n    }\n    scenario sealedStartsSealed {\n        given item = Cycle(Phase.SEALED);\n        when item.seal() rejects AlreadySealed;\n        expect item.phase equals Phase.SEALED;\n    }\n}\n"
+  },
+  "scenarios": [
+    "preview.sealrepair.Contract.sealsOnce",
+    "preview.sealrepair.Contract.sealedStartsSealed"
+  ],
+  "editable": [
+    "src/main/vernac/preview/sealrepair/model.vernac"
+  ],
+  "reference": {
+    "files": {
+      "src/main/vernac/preview/sealrepair/model.vernac": "namespace preview.sealrepair;\nid CycleId;\nvalue Phase = OPEN | SEALED;\naggregate Cycle[CycleId](mut Phase phase) behavior {\n    modify void seal() vernac {\n        require (self phase == Phase OPEN) else AlreadySealed.\n        self phase = Phase SEALED.\n    }\n} list Cycles;\n"
+    }
+  }
+}

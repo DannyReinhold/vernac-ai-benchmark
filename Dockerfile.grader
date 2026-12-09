@@ -1,0 +1,4 @@
+ARG JDK_IMAGE=eclipse-temurin:25-jdk
+FROM ${JDK_IMAGE}
+COPY grader-lib/ /opt/vernac/lib/
+ENTRYPOINT ["java", "-XX:ActiveProcessorCount=2", "-Xmx1g", "-cp", "/opt/vernac/lib/*", "org.vernac.compiler.pipeline.ScenarioCli"]

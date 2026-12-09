@@ -1,0 +1,26 @@
+{
+  "id": "carrier-rule",
+  "kind": "repair",
+  "skill": "validation",
+  "prompt": "Use namespace preview.carrierrule. Repair BatchSize to accept exactly multiples of four between 4 and 24 inclusive. Keep the error UnsupportedBatch.",
+  "start": {
+    "src/main/vernac/preview/carrierrule/model.vernac": "namespace preview.carrierrule;\nvalue BatchSize(int units) validates {\n    require ((self units >= 4) and (self units <= 24) and (self units % 4 == 0)) else UnsupportedBatch.\n};\n",
+    "src/test/vernac/preview/carrierrule/smoke.vernac": "namespace preview.carrierrule;\nsuite WorkspaceSmoke {\n    scenario acceptsBothLimits {\n        given low = BatchSize(4);\n        given high = BatchSize(24);\n        expect low.units equals 4;\n        expect high.units equals 24;\n    }\n}\n"
+  },
+  "checks": {
+    "src/test/vernac/preview/carrierrule/checks.vernac": "namespace preview.carrierrule;\nsuite Contract {\n    scenario acceptsBothLimits {\n        given low = BatchSize(4);\n        given high = BatchSize(24);\n        expect low.units equals 4;\n        expect high.units equals 24;\n    }\n    scenario rejectsWrongMultiple {\n        expect BatchSize(7) is invalid;\n    }\n    scenario rejectsOutside {\n        expect BatchSize(0) is invalid;\n        expect BatchSize(28) is invalid;\n    }\n}\n"
+  },
+  "scenarios": [
+    "preview.carrierrule.Contract.acceptsBothLimits",
+    "preview.carrierrule.Contract.rejectsWrongMultiple",
+    "preview.carrierrule.Contract.rejectsOutside"
+  ],
+  "editable": [
+    "src/main/vernac/preview/carrierrule/model.vernac"
+  ],
+  "reference": {
+    "files": {
+      "src/main/vernac/preview/carrierrule/model.vernac": "namespace preview.carrierrule;\nvalue BatchSize(int units) validates {\n    require ((self units >= 4) && (self units <= 24) && (self units % 4 == 0)) else UnsupportedBatch.\n};\n"
+    }
+  }
+}

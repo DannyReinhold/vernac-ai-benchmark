@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An execution-backed benchmark for AI models working with Vernac.">
+  <title>Vernac AI Benchmark</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="results.js" defer></script>
+</head>
+<body>
+  <header class="top wrap">
+    <a class="wordmark" href="./"><span aria-hidden="true">V/</span> Vernac AI Benchmark</a>
+    <nav aria-label="Main"><a href="#results">Results</a><a href="#method">Methodology</a><a href="#tasks">Example tasks</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="edition">Public preview</p>
+          <h1>How well do AI models work with Vernac?</h1>
+          <p class="intro">Implement, repair, and verify Vernac workspaces. Compare base and fine-tuned models with and without a reference prompt.</p>
+          <a class="button" href="#results">View results <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="matrix">
+          <h2>Comparison matrix</h2>
+          <table>
+            <thead><tr><th scope="col">Model</th><th scope="col">Bare</th><th scope="col">Reference</th></tr></thead>
+            <tbody><tr><th scope="row">Base</th><td>✓</td><td>✓</td></tr><tr><th scope="row">Fine-tuned</th><td>✓</td><td>✓</td></tr></tbody>
+          </table>
+          <p>Separate measurements for one-shot answers and workers with compiler feedback.</p>
+        </div>
+      </div>
+    </section>
+    <section id="results" class="wrap section">
+      <h2>Results</h2>
+      <div class="filters">
+        <label>Suite <select id="suite"><option value="">All suites</option></select></label>
+        <label>Track <select id="track"><option value="oneshot">One-shot</option><option value="worker">Worker</option></select></label>
+      </div>
+      <p id="result-status" aria-live="polite">Loading results…</p>
+      <div class="table-wrap">
+        <table id="leaderboard" hidden>
+          <thead><tr><th scope="col">Model</th><th scope="col">Arm</th><th scope="col">Suite</th><th scope="col">Bare</th><th scope="col">Reference</th><th scope="col">Run</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="method" class="wrap section">
+      <h2>Methodology</h2>
+      <div class="columns">
+        <article><h3>One-shot</h3><p>One response, independent execution checks, and a blind verdict for verification tasks.</p></article>
+        <article><h3>Worker</h3><p>A fixed request budget with workspace writes and compiler feedback. Acceptance uses protected checks.</p></article>
+        <article><h3>Held-back suites</h3><p>Evaluation tasks remain private until their benchmark version is retired. Public preview fixtures are for practice.</p></article>
+      </div>
+      <a href="https://github.com/DannyReinhold/vernac-ai-benchmark/blob/main/docs/methodology.md">Read the protocol on GitHub ↗</a>
+    </section>
+    <section id="tasks" class="wrap section">
+      <h2>Example tasks</h2>
+      <div class="columns">
+        <article><h3>Implementation</h3><ul><li><a href="examples/batch-quantity.json">Bounded batch quantity</a></li><li><a href="examples/cycle-transition.json">Seal a workflow cycle</a></li></ul></article>
+        <article><h3>Repair</h3><ul><li><a href="examples/carrier-rule.json">Repair a range guard</a></li><li><a href="examples/seal-repair.json">Restore a state transition</a></li></ul></article>
+        <article><h3>Verification</h3><ul><li><a href="examples/valid-carrier.json">Assess a quantity rule</a></li><li><a href="examples/invalid-seal.json">Assess a cycle model</a></li></ul></article>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a href="https://github.com/DannyReinhold/vernac-ai-benchmark">Source and runbook ↗</a><a href="https://vernac.org">Vernac ↗</a></footer>
+</body>
+</html>

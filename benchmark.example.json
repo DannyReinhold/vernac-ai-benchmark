@@ -1,0 +1,44 @@
+{
+  "suite": "examples/suite.json",
+  "grader_image": "vernac-benchmark-grader:1.0.0",
+  "models": [
+    {
+      "label": "example-base",
+      "variant": "base",
+      "lineage": "example-family",
+      "endpoint_env": "BASE_ENDPOINT",
+      "key_env": "BASE_API_KEY",
+      "model": "served-base-id",
+      "model_revision": "replace-with-immutable-base-revision",
+      "adapter_revision": null,
+      "serving": {
+        "backend": "vLLM",
+        "backend_version": "record-exact-version",
+        "gpu": "record-GPU-model-and-count",
+        "dtype": "record-dtype",
+        "quantization": "none",
+        "chat_template_revision": "record-exact-template-hash",
+        "thinking": "disabled"
+      }
+    },
+    {
+      "label": "example-finetuned",
+      "variant": "finetuned",
+      "lineage": "example-family",
+      "endpoint_env": "FT_ENDPOINT",
+      "key_env": "FT_API_KEY",
+      "model": "served-finetuned-id",
+      "model_revision": "replace-with-immutable-base-revision",
+      "adapter_revision": "replace-with-immutable-adapter-revision",
+      "serving": {
+        "backend": "vLLM",
+        "backend_version": "record-exact-version",
+        "gpu": "record-GPU-model-and-count",
+        "dtype": "record-dtype",
+        "quantization": "none",
+        "chat_template_revision": "record-exact-template-hash",
+        "thinking": "disabled"
+      }
+    }
+  ]
+}
