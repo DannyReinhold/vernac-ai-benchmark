@@ -1,5 +1,5 @@
 {
-  "suite": "examples/suite.json",
+  "suite": "tasks/v1/suite.json",
   "grader_image": "vernac-benchmark-grader:1.0.0",
   "models": [
     {

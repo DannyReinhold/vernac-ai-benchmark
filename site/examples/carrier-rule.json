@@ -22,5 +22,7 @@
     "files": {
       "src/main/vernac/preview/carrierrule/model.vernac": "namespace preview.carrierrule;\nvalue BatchSize(int units) validates {\n    require ((self units >= 4) && (self units <= 24) && (self units % 4 == 0)) else UnsupportedBatch.\n};\n"
     }
-  }
+  },
+  "section": "vernac-technology",
+  "subarea": "repair"
 }

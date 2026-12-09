@@ -1,0 +1,22 @@
+{
+  "id": "invalid-seal",
+  "kind": "verification",
+  "skill": "aggregate-lifecycle",
+  "prompt": "Use namespace preview.invalidseal. Assess the supplied Cycle model. seal must transition OPEN to SEALED and reject an already SEALED cycle.",
+  "start": {
+    "src/main/vernac/preview/invalidseal/model.vernac": "namespace preview.invalidseal;\nid CycleId;\nvalue Phase = OPEN | SEALED;\naggregate Cycle[CycleId](Phase phase) behavior {\n    modify void seal() vernac {\n        require (self phase == Phase OPEN) else AlreadySealed.\n        self phase = Phase SEALED.\n    }\n} list Cycles;\n"
+  },
+  "checks": {
+    "src/test/vernac/preview/invalidseal/checks.vernac": "namespace preview.invalidseal;\nsuite Contract {\n    scenario sealsOnce {\n        given item = Cycle(Phase.OPEN);\n        when item.seal();\n        expect item.phase equals Phase.SEALED;\n        when item.seal() rejects AlreadySealed;\n    }\n    scenario sealedStartsSealed {\n        given item = Cycle(Phase.SEALED);\n        when item.seal() rejects AlreadySealed;\n        expect item.phase equals Phase.SEALED;\n    }\n}\n"
+  },
+  "scenarios": [
+    "preview.invalidseal.Contract.sealsOnce",
+    "preview.invalidseal.Contract.sealedStartsSealed"
+  ],
+  "editable": [],
+  "reference": {
+    "verdict": "invalid"
+  },
+  "section": "vernac-technology",
+  "subarea": "diagnosis"
+}

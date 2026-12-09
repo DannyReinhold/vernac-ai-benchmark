@@ -1,0 +1,46 @@
+{
+  "id": "vernac-public-v1",
+  "visibility": "public",
+  "tickets": [
+    {
+      "file": "batch-quantity.json",
+      "sha256": "2aed3bfe4de2436d1c8875b0b73bbd938573387170d0b234b4bea43749320561"
+    },
+    {
+      "file": "cycle-transition.json",
+      "sha256": "3b844f02bca7c81d333219701462906f4a29456dd008b613fcd6dbd52069d105"
+    },
+    {
+      "file": "carrier-rule.json",
+      "sha256": "f058fae8196cf6ac5d1bf39fc2bbc6acc470629c63b4eff7351d414a4c5c29f9"
+    },
+    {
+      "file": "seal-repair.json",
+      "sha256": "3082e60379558dafcd4f7d3d1a5bf5372a73e471cc1f63b0c8a60089b099ed33"
+    },
+    {
+      "file": "valid-carrier.json",
+      "sha256": "d0fa7bc74350870e523ff20c024b1b3c450005c02c565f247b315b629028cdc3"
+    },
+    {
+      "file": "invalid-seal.json",
+      "sha256": "5add8b1366b8c5e00f6482c2084714139b2d7d52153b1685289826497d8f9873"
+    },
+    {
+      "file": "batch-plan.json",
+      "sha256": "1885323ca3954816a968f49cf9aad8681e6faef35cc339bf21e8d239d208449c"
+    },
+    {
+      "file": "haul-plan.json",
+      "sha256": "95e2ea2a568805fbbe51405725ae6e6fc58bc0010f22b50e15a5a18c38fb1130"
+    },
+    {
+      "file": "harvest-reservation.json",
+      "sha256": "1a7c6e6e5e9a6e016f21ec73898b43339ec0a5aeb74688c2d673890180bc29bd"
+    },
+    {
+      "file": "rehearsal-extension.json",
+      "sha256": "79ed5ccffc3da71919e3103ef462df04470126a8ac6a526a830c6c82e76d5b0c"
+    }
+  ]
+}

@@ -21,5 +21,7 @@
     "files": {
       "src/main/vernac/preview/batchquantity/model.vernac": "namespace preview.batchquantity;\nvalue BatchSize(int units) validates {\n    require ((self units >= 4) && (self units <= 24) && (self units % 4 == 0)) else UnsupportedBatch.\n};\n"
     }
-  }
+  },
+  "section": "vernac-technology",
+  "subarea": "syntax"
 }

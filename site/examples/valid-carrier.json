@@ -17,5 +17,7 @@
   "editable": [],
   "reference": {
     "verdict": "valid"
-  }
+  },
+  "section": "vernac-technology",
+  "subarea": "diagnosis"
 }

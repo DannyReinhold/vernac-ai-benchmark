@@ -1,0 +1,11 @@
+{
+  "id": "1.0-public",
+  "vernac": "1.0.0",
+  "temperature": 0,
+  "max_completion_tokens": 4096,
+  "seed": 17,
+  "worker_calls": 5,
+  "http_timeout_seconds": 180,
+  "grader_timeout_seconds": 90,
+  "native_timeout_seconds": 600
+}

@@ -16,5 +16,7 @@
   "editable": [],
   "reference": {
     "verdict": "invalid"
-  }
+  },
+  "section": "vernac-technology",
+  "subarea": "diagnosis"
 }

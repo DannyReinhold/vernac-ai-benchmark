@@ -20,5 +20,7 @@
     "files": {
       "src/main/vernac/preview/cycletransition/model.vernac": "namespace preview.cycletransition;\nid CycleId;\nvalue Phase = OPEN | SEALED;\naggregate Cycle[CycleId](mut Phase phase) behavior {\n    modify void seal() vernac {\n        require (self phase == Phase OPEN) else AlreadySealed.\n        self phase = Phase SEALED.\n    }\n} list Cycles;\n"
     }
-  }
+  },
+  "section": "vernac-technology",
+  "subarea": "syntax"
 }

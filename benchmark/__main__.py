@@ -13,9 +13,11 @@ from datetime import datetime, timezone
 from urllib import error, request
 
 from .grader import InfrastructureError, ScenarioCli, digest, patch, validate_files
+from .native import run_agent
 
 ROOT = Path(__file__).resolve().parents[1]
 PROTOCOL = ROOT / "protocol"
+SECTIONS = ("vernac-technology", "ddd-modeling", "ddd-architecture")
 
 
 def load(path):
@@ -48,6 +50,15 @@ def frozen_suite(path):
         ticket = json.loads(body, object_pairs_hook=unique_keys)
         if name != ticket["id"] + ".json" or ticket["kind"] not in ("implementation", "repair", "verification"):
             raise ValueError(f"invalid ticket identity or kind: {name}")
+        if ticket.get("section") not in SECTIONS or not ticket.get("subarea"):
+            raise ValueError(f"missing section or subarea: {name}")
+        if ticket["section"] == "ddd-architecture":
+            rubric = ticket.get("rubric", {})
+            if ticket["kind"] == "verification" or set(rubric) != {"language", "boundaries", "tradeoffs"}:
+                raise ValueError(f"invalid architecture rubric: {name}")
+            if any(not isinstance(anchors, list) or len(anchors) != 3 or not all(anchors)
+                   for anchors in rubric.values()):
+                raise ValueError(f"architecture criteria must define anchors 0–2: {name}")
         for key in ("start", "checks"):
             validate_files(ticket[key])
         validate_files(dict.fromkeys(ticket["editable"], ""))
@@ -72,7 +83,10 @@ def prompt(ticket, track, profile, context):
     verify = ticket["kind"] == "verification"
     system = ("You are a Vernac 1.0.0 worker. Solve the task in its namespace. "
               "Return exactly one JSON object. Use only the files and interfaces provided.")
-    if track == "worker":
+    if track == "native":
+        system = ("Work in the supplied workspace as a Vernac 1.0.0 agent. "
+                  "Use your native workflow. Follow the submission contract in the adapter request.")
+    elif track == "worker":
         system += (
             ' Each reply is one action: {"action":"check"}, {"action":"test"}, '
             '{"action":"write","files":{"path":"content"}}, or {"action":"submit"}. '
@@ -84,6 +98,9 @@ def prompt(ticket, track, profile, context):
     else:
         system += (' Return {"verdict":"valid"} or {"verdict":"invalid"}.' if verify
                    else ' Return {"files":{"workspace/path.vernac":"complete file content"}}.')
+    if ticket["section"] == "ddd-architecture":
+        system += (" Include a decision note describing the chosen domain boundaries, key terms "
+                   'and one trade-off in a "decision" string on the final submission.')
     if profile == "reference":
         system += "\n\n" + context
     user = json.dumps({"task": ticket["prompt"], "editable_paths": ticket["editable"],
@@ -121,6 +138,40 @@ def ask(model, messages, protocol):
             "system_fingerprint": payload.get("system_fingerprint")}
 
 
+def extract_decision(ticket, value):
+    if ticket["section"] != "ddd-architecture":
+        return value, {}
+    if not isinstance(value, dict):
+        raise ValueError("expected an object with a decision note")
+    note = value.get("decision")
+    if not isinstance(note, str) or not 1 <= len(note.strip()) <= 4000:
+        raise ValueError("a decision note of up to 4000 characters is required")
+    evidence = {"decision": note, "architecture_review": "pending", "rubric": ticket["rubric"]}
+    return {key: item for key, item in value.items() if key != "decision"}, evidence
+
+
+def review_candidate(review, files):
+    if not review:
+        return {}
+    return {**review, "candidate": files,
+            "candidate_sha256": digest(json.dumps(files, sort_keys=True).encode()),
+            "decision_sha256": digest(review["decision"].encode())}
+
+
+def evaluate_native(ticket, messages, model, grader, protocol, expected_valid):
+    value, call = run_agent(model, ticket, messages, protocol)
+    try:
+        if ticket["kind"] == "verification":
+            result = verdict(value)
+            return result == expected_valid, {"reported": result}, [call]
+        value, review = extract_decision(ticket, value)
+        files = {**ticket["start"], **patch(ticket, value)}
+        passed, evidence = grader.evaluate(ticket, files)
+        return passed, {**evidence, "candidate": files, **review_candidate(review, files)}, [call]
+    except (ValueError, UnicodeError) as exc:
+        return False, {"protocol_error": str(exc)}, [call]
+
+
 def evaluate(ticket, track, messages, complete, grader, protocol, expected_valid=None):
     files = dict(ticket["start"])
     transcript = []
@@ -138,9 +189,10 @@ def evaluate(ticket, track, messages, complete, grader, protocol, expected_valid
                 if verify:
                     reported = verdict(value)
                     return reported == expected_valid, {"reported": reported}, transcript
+                value, review = extract_decision(ticket, value)
                 files.update(patch(ticket, value))
                 passed, evidence = grader.evaluate(ticket, files)
-                return passed, evidence, transcript
+                return passed, {**evidence, **review_candidate(review, files)}, transcript
             if not isinstance(value, dict):
                 raise ValueError("expected an action object")
             action = value.get("action")
@@ -148,10 +200,11 @@ def evaluate(ticket, track, messages, complete, grader, protocol, expected_valid
                 if verify:
                     reported = verdict({k: v for k, v in value.items() if k != "action"})
                     return reported == expected_valid, {"reported": reported}, transcript
+                value, review = extract_decision(ticket, value)
                 if set(value) != {"action"}:
-                    raise ValueError("submit takes no additional fields for this task")
+                    raise ValueError("unexpected submit fields")
                 passed, evidence = grader.evaluate(ticket, files)
-                return passed, evidence, transcript
+                return passed, {**evidence, **review_candidate(review, files)}, transcript
             if action in ("check", "test") and set(value) == {"action"}:
                 observation = grader.observe(files, action)
             elif action == "write" and set(value) == {"action", "files"} and not verify:
@@ -175,8 +228,12 @@ def self_test(tickets, grader):
             observed, _ = grader.evaluate(ticket, ticket["start"])
             passed = (observed == (verdict(ticket["reference"]) == "valid"))
         else:
-            solution = {**ticket["start"], **patch(ticket, ticket["reference"])}
-            passed, _ = grader.evaluate(ticket, solution)
+            passed = True
+            for reference in (ticket["reference"], *ticket.get("alternatives", [])):
+                payload, _ = extract_decision(ticket, reference)
+                solution = {**ticket["start"], **patch(ticket, payload)}
+                valid, _ = grader.evaluate(ticket, solution)
+                passed = passed and valid
             if passed and ticket["kind"] == "repair":
                 broken, _ = grader.evaluate(ticket, ticket["start"])
                 passed = not broken
@@ -203,7 +260,13 @@ def run_matrix(config, protocol, args, grader, suite, tickets, suite_path):
             raise ValueError("declare an adapter revision only for fine-tuned arms")
         if any(not model.get("serving", {}).get(key) for key in fields):
             raise ValueError(f'{model["label"]}: missing serving provenance')
-        if not os.environ.get(model["endpoint_env"]):
+        if "agent_argv" in model:
+            argv = model["agent_argv"]
+            if not isinstance(argv, list) or not argv or not all(isinstance(arg, str) and arg for arg in argv):
+                raise ValueError("agent_argv must be a nonempty argument array")
+            if not model.get("agent_revision"):
+                raise ValueError("record the native agent revision")
+        elif not os.environ.get(model["endpoint_env"]):
             raise ValueError(f'set {model["endpoint_env"]} before starting')
     self_test(tickets, grader)
     truth = {ticket["id"]: verdict(ticket["reference"]) for ticket in tickets if ticket["kind"] == "verification"}
@@ -217,11 +280,16 @@ def run_matrix(config, protocol, args, grader, suite, tickets, suite_path):
         "host": {"platform": platform.platform(), "architecture": platform.machine()},
         "protocol": protocol, "reference_sha256": digest(context.encode()), "grader": grader.identity,
         "harness_sha256": digest(b"\0".join((ROOT / "benchmark" / name).read_bytes()
-                                          for name in ("__main__.py", "grader.py"))),
+                                          for name in ("__main__.py", "grader.py", "native.py"))),
         "suite_id": suite["id"], "suite_sha256": digest(suite_path.read_bytes()),
         "visibility": suite["visibility"], "ticket_order": [t["id"] for t in tickets],
-        "tracks": ["oneshot", "worker"], "profiles": ["bare", "reference"],
-        "models": [{key: value for key, value in model.items() if key not in ("endpoint_env", "key_env")}
+        "ticket_sections": {t["id"]: t["section"] for t in tickets},
+        "tracks": sorted({"native" if "agent_argv" in model else track
+                          for model in config["models"] for track in ("oneshot", "worker")}),
+        "tracks_by_model": {model["label"]: ["native"] if "agent_argv" in model else ["oneshot", "worker"]
+                            for model in config["models"]},
+        "profiles": ["bare", "reference"],
+        "models": [{key: value for key, value in model.items() if key not in ("endpoint_env", "key_env", "agent_argv")}
                    for model in config["models"]],
         "repetitions": 1,
         "endpoint_concurrency": 1,
@@ -230,21 +298,26 @@ def run_matrix(config, protocol, args, grader, suite, tickets, suite_path):
     results = []
     with (out / "results.jsonl").open("x", encoding="utf-8") as file:
         for model in config["models"]:
-            for track in metadata["tracks"]:
+            for track in metadata["tracks_by_model"][model["label"]]:
                 for profile in metadata["profiles"]:
                     for ticket in tickets:
                         messages = prompt(ticket, track, profile, context)
                         initial_messages = list(messages)
                         start = time.monotonic()
                         try:
-                            passed, evidence, transcript = evaluate(
-                                ticket, track, messages, lambda history: ask(model, history, protocol),
-                                grader, protocol, truth.get(ticket["id"]))
+                            if track == "native":
+                                passed, evidence, transcript = evaluate_native(
+                                    ticket, messages, model, grader, protocol, truth.get(ticket["id"]))
+                            else:
+                                passed, evidence, transcript = evaluate(
+                                    ticket, track, messages, lambda history: ask(model, history, protocol),
+                                    grader, protocol, truth.get(ticket["id"]))
                             status = "pass" if passed else "fail"
                         except InfrastructureError as exc:
                             status, evidence, transcript = "infrastructure_error", {"error": str(exc)}, []
                         result = {"model": model["label"], "track": track, "profile": profile,
                                   "ticket": ticket["id"], "kind": ticket["kind"], "skill": ticket["skill"],
+                                  "section": ticket["section"], "subarea": ticket["subarea"],
                                   "status": status, "seconds": round(time.monotonic() - start, 4)}
                         results.append(result)
                         file.write(json.dumps({**result, "prompt": initial_messages, "calls": transcript,
@@ -260,6 +333,10 @@ def run_matrix(config, protocol, args, grader, suite, tickets, suite_path):
         counts = dict(Counter(row["status"] for row in rows))
         summary.append({"model": model, "track": track, "profile": profile, "assigned": len(rows),
                         "counts": counts, "complete": not counts.get("infrastructure_error"),
+                        "by_section": {section: dict(Counter(r["status"] for r in rows if r["section"] == section))
+                                       for section in sorted({r["section"] for r in rows})},
+                        "by_subarea": {subarea: dict(Counter(r["status"] for r in rows if r["subarea"] == subarea))
+                                       for subarea in sorted({r["subarea"] for r in rows})},
                         "by_kind": {kind: dict(Counter(r["status"] for r in rows if r["kind"] == kind))
                                     for kind in sorted({r["kind"] for r in rows})},
                         "by_skill": {skill: dict(Counter(r["status"] for r in rows if r["skill"] == skill))
@@ -275,11 +352,11 @@ def main():
     parser.add_argument("--out", type=Path)
     parser.add_argument("--self-test", action="store_true", help="replay checked-in solutions, with no model requests")
     args = parser.parse_args()
-    protocol = load(PROTOCOL / "v0.1.json")
+    protocol = load(PROTOCOL / "v1.0.json")
     config = load(args.config) if args.config.is_file() else {}
     if not config and not args.self_test:
         print("No local model configuration. Copy benchmark.example.json to benchmark.local.json to run the matrix.")
-    suite_path = Path(config.get("suite", "examples/suite.json")).resolve()
+    suite_path = Path(config.get("suite", "tasks/v1/suite.json")).resolve()
     suite, tickets = frozen_suite(suite_path)
     smoke = args.self_test or not config
     classpath = os.environ.get("VERNAC_TEST_CLASSPATH") if smoke else None

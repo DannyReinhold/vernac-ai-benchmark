@@ -1,0 +1,27 @@
+{
+  "id": "batch-plan",
+  "section": "ddd-modeling",
+  "subarea": "cross-namespace-model",
+  "kind": "implementation",
+  "skill": "cross-namespace-model",
+  "prompt": "Use bakery.scheduling.measure for TrayCount(int units), constrained to 1 through 40 inclusive with InvalidMeasure. In bakery.scheduling, import TrayCount and define BatchPlan[BatchPlanId] with mutable trays and native revise, which replaces it. Declare list BatchPlans. Use the specified separate files.",
+  "start": {},
+  "editable": [
+    "src/main/vernac/bakery/scheduling/measure/measure.vernac",
+    "src/main/vernac/bakery/scheduling/model.vernac"
+  ],
+  "checks": {
+    "src/test/vernac/bakery/scheduling/acceptance.vernac": "namespace bakery.scheduling;\nimport bakery.scheduling.measure.TrayCount;\n\nsuite Acceptance {\n    scenario revisesMeasure {\n        given plan = BatchPlan(TrayCount(2));\n        when plan.revise(TrayCount(40));\n        expect (plan trays units == 40);\n    }\n    scenario rejectsZero {\n        expect TrayCount(0) is invalid;\n    }\n    scenario rejectsAboveLimit {\n        expect TrayCount(41) is invalid;\n    }\n}\n"
+  },
+  "scenarios": [
+    "bakery.scheduling.Acceptance.revisesMeasure",
+    "bakery.scheduling.Acceptance.rejectsZero",
+    "bakery.scheduling.Acceptance.rejectsAboveLimit"
+  ],
+  "reference": {
+    "files": {
+      "src/main/vernac/bakery/scheduling/measure/measure.vernac": "namespace bakery.scheduling.measure;\nvalue TrayCount(int units) validates {\n    require ((self units > 0) && (self units <= 40)) else InvalidMeasure.\n};\n",
+      "src/main/vernac/bakery/scheduling/model.vernac": "namespace bakery.scheduling;\nimport bakery.scheduling.measure.TrayCount;\nid BatchPlanId;\naggregate BatchPlan[BatchPlanId](mut TrayCount trays) behavior {\n    modify void revise(TrayCount updated) vernac {\n        self trays = updated.\n    }\n} list BatchPlans;\n"
+    }
+  }
+}

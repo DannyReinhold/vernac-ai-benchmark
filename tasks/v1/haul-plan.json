@@ -1,0 +1,27 @@
+{
+  "id": "haul-plan",
+  "section": "ddd-modeling",
+  "subarea": "cross-namespace-model",
+  "kind": "implementation",
+  "skill": "cross-namespace-model",
+  "prompt": "Use quarry.hauling.measure for LoadWeight(int units), constrained to 1 through 90 inclusive with InvalidMeasure. In quarry.hauling, import LoadWeight and define HaulPlan[HaulPlanId] with mutable weight and native revise, which replaces it. Declare list HaulPlans. Use the specified separate files.",
+  "start": {},
+  "editable": [
+    "src/main/vernac/quarry/hauling/measure/measure.vernac",
+    "src/main/vernac/quarry/hauling/model.vernac"
+  ],
+  "checks": {
+    "src/test/vernac/quarry/hauling/acceptance.vernac": "namespace quarry.hauling;\nimport quarry.hauling.measure.LoadWeight;\n\nsuite Acceptance {\n    scenario revisesMeasure {\n        given plan = HaulPlan(LoadWeight(2));\n        when plan.revise(LoadWeight(90));\n        expect (plan weight units == 90);\n    }\n    scenario rejectsZero {\n        expect LoadWeight(0) is invalid;\n    }\n    scenario rejectsAboveLimit {\n        expect LoadWeight(91) is invalid;\n    }\n}\n"
+  },
+  "scenarios": [
+    "quarry.hauling.Acceptance.revisesMeasure",
+    "quarry.hauling.Acceptance.rejectsZero",
+    "quarry.hauling.Acceptance.rejectsAboveLimit"
+  ],
+  "reference": {
+    "files": {
+      "src/main/vernac/quarry/hauling/measure/measure.vernac": "namespace quarry.hauling.measure;\nvalue LoadWeight(int units) validates {\n    require ((self units > 0) && (self units <= 90)) else InvalidMeasure.\n};\n",
+      "src/main/vernac/quarry/hauling/model.vernac": "namespace quarry.hauling;\nimport quarry.hauling.measure.LoadWeight;\nid HaulPlanId;\naggregate HaulPlan[HaulPlanId](mut LoadWeight weight) behavior {\n    modify void revise(LoadWeight updated) vernac {\n        self weight = updated.\n    }\n} list HaulPlans;\n"
+    }
+  }
+}

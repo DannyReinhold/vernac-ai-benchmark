@@ -1,0 +1,26 @@
+{
+  "id": "cycle-transition",
+  "kind": "implementation",
+  "skill": "aggregate-lifecycle",
+  "prompt": "Use namespace preview.cycletransition. Model Cycle using CycleId and a mutable Phase OPEN or SEALED. seal transitions OPEN to SEALED and rejects an already sealed cycle with AlreadySealed. Declare list Cycles.",
+  "start": {
+    "src/test/vernac/preview/cycletransition/smoke.vernac": "namespace preview.cycletransition;\nsuite WorkspaceSmoke {\n    scenario sealsOnce {\n        given item = Cycle(Phase.OPEN);\n        when item.seal();\n        expect item.phase equals Phase.SEALED;\n        when item.seal() rejects AlreadySealed;\n    }\n}\n"
+  },
+  "checks": {
+    "src/test/vernac/preview/cycletransition/checks.vernac": "namespace preview.cycletransition;\nsuite Contract {\n    scenario sealsOnce {\n        given item = Cycle(Phase.OPEN);\n        when item.seal();\n        expect item.phase equals Phase.SEALED;\n        when item.seal() rejects AlreadySealed;\n    }\n    scenario sealedStartsSealed {\n        given item = Cycle(Phase.SEALED);\n        when item.seal() rejects AlreadySealed;\n        expect item.phase equals Phase.SEALED;\n    }\n}\n"
+  },
+  "scenarios": [
+    "preview.cycletransition.Contract.sealsOnce",
+    "preview.cycletransition.Contract.sealedStartsSealed"
+  ],
+  "editable": [
+    "src/main/vernac/preview/cycletransition/model.vernac"
+  ],
+  "reference": {
+    "files": {
+      "src/main/vernac/preview/cycletransition/model.vernac": "namespace preview.cycletransition;\nid CycleId;\nvalue Phase = OPEN | SEALED;\naggregate Cycle[CycleId](mut Phase phase) behavior {\n    modify void seal() vernac {\n        require (self phase == Phase OPEN) else AlreadySealed.\n        self phase = Phase SEALED.\n    }\n} list Cycles;\n"
+    }
+  },
+  "section": "vernac-technology",
+  "subarea": "syntax"
+}

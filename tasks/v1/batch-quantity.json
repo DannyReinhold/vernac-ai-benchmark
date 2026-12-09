@@ -1,0 +1,27 @@
+{
+  "id": "batch-quantity",
+  "kind": "implementation",
+  "skill": "validation",
+  "prompt": "Use namespace preview.batchquantity. Define BatchSize, a value object with integer units. Allow 4 through 24 inclusive, divisible by four. Reject every other value with UnsupportedBatch.",
+  "start": {
+    "src/test/vernac/preview/batchquantity/smoke.vernac": "namespace preview.batchquantity;\nsuite WorkspaceSmoke {\n    scenario acceptsBothLimits {\n        given low = BatchSize(4);\n        given high = BatchSize(24);\n        expect low.units equals 4;\n        expect high.units equals 24;\n    }\n}\n"
+  },
+  "checks": {
+    "src/test/vernac/preview/batchquantity/checks.vernac": "namespace preview.batchquantity;\nsuite Contract {\n    scenario acceptsBothLimits {\n        given low = BatchSize(4);\n        given high = BatchSize(24);\n        expect low.units equals 4;\n        expect high.units equals 24;\n    }\n    scenario rejectsWrongMultiple {\n        expect BatchSize(7) is invalid;\n    }\n    scenario rejectsOutside {\n        expect BatchSize(0) is invalid;\n        expect BatchSize(28) is invalid;\n    }\n}\n"
+  },
+  "scenarios": [
+    "preview.batchquantity.Contract.acceptsBothLimits",
+    "preview.batchquantity.Contract.rejectsWrongMultiple",
+    "preview.batchquantity.Contract.rejectsOutside"
+  ],
+  "editable": [
+    "src/main/vernac/preview/batchquantity/model.vernac"
+  ],
+  "reference": {
+    "files": {
+      "src/main/vernac/preview/batchquantity/model.vernac": "namespace preview.batchquantity;\nvalue BatchSize(int units) validates {\n    require ((self units >= 4) && (self units <= 24) && (self units % 4 == 0)) else UnsupportedBatch.\n};\n"
+    }
+  },
+  "section": "vernac-technology",
+  "subarea": "syntax"
+}

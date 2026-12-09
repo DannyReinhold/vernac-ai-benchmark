@@ -51,3 +51,25 @@ variants independently and capture the actual compiler or test outcomes.
 Publish the `site/` directory using the included Actions workflow. On
 GitHub select **Settings → Pages → Build and deployment → GitHub Actions**.
 The repository owner can configure the custom domain and DNS when ready.
+
+## Reviewing architecture
+
+Each submitted architecture design records the functional outcome, source
+files, decision note, rubric, candidate hash, and decision hash. Have two
+reviewers assess it independently against the ticket anchors. In a JSON
+array, each review identifies `model`, `track`, `profile`, `ticket`,
+`reviewer`, `candidate_sha256`, and `decision_sha256`. The `ratings`
+object contains `language`, `boundaries`, and `tradeoffs`. Each has an
+integer `score` from 0 to 2 and a concrete `evidence` note identifying
+the relevant source location or decision claim. Cite missing evidence
+explicitly when applicable.
+
+```sh
+python3 -m benchmark.review runs/experiment/results.jsonl reviews.json
+```
+
+This checks the attachment to the exact candidate and preserves each
+individual rating and selected anchor alongside the functional status.
+Report reviewer disagreement and discuss it before aggregation. Public
+v1 results must state that task sources and accepted examples are already
+available.

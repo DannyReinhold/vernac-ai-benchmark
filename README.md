@@ -32,7 +32,7 @@ or GPU. No Python packages are needed.
    ```
 
 Once configured, `./run` executes every case in the suite for each model,
-prompt profile, and track. With no model config it runs the public smoke
+prompt profile, and track. With no model config it runs the public v1 smoke
 suite. Results go to a fresh directory under `runs/`. The schema is described
 in [the runbook](docs/runbook.md). For trusted local fixture replay,
 `VERNAC_TEST_CLASSPATH` and optional `VERNAC_JAVA` are available in smoke
@@ -43,13 +43,16 @@ mode. Live model output is always graded in Docker.
 - **Model arm** — original or fine-tuned, with exact base and adapter
   provenance.
 - **Prompt profile** — bare or the frozen Vernac reference plus few-shots.
-- **Track** — one-shot answer or a workspace worker with a fixed action
-  budget. The worker can write permitted files and request compiler feedback.
-- **Task type** — implementation, repair, or verification.
+- **Track** — one-shot answer, a workspace worker with a fixed action
+  budget, or a separately reported [native agent](docs/native-agents.md).
+- **Section** — Vernac Technology, DDD Modeling, or DDD Architecture.
+- **Task type** — implementation, repair, or verification. Architecture tasks also carry a qualitative rubric.
 
-The [methodology](docs/methodology.md) defines comparisons and the lifecycle
-of held-back suites. The checked-in [examples](examples/) are practice
-fixtures and are unsuitable for leaderboard scores.
+The [methodology](docs/methodology.md) defines comparisons and architecture
+review. Version 1 is [entirely public](tasks/v1/), including the exact
+scoring fixtures and reference answers. Its results describe performance
+on this public version. Held-back versions may follow once the protocol
+has been exercised.
 
 ## Website
 

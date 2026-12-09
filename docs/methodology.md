@@ -49,20 +49,30 @@ A strong bare result on held-back tasks demonstrates less dependence on
 prompt guidance. It cannot establish the contents of a model's training
 data. Keep open-book gain and fine-tuning gain separate.
 
-## Suite lifecycle
+## Public version 1
 
-The public preview is frozen practice material. Private evaluation
-versions live outside this repository during their active lifetime.
-Publish the protocol, suite digest, category counts and aggregate
-results. Keep ticket prompts, candidate transcripts and private scoring
-fixtures restricted until retirement. The endpoint necessarily sees the
-task input, so document and control its retention policy before using
-private sets.
+All v1 prompts, starting files, protected grading scenarios, reference
+answers and rubric anchors are published together. “Protected” means that
+candidate edits cannot replace the grader's copy. In a normal run the
+harness still withholds grading files from request payloads. Treat this
+version as a reproducible public baseline. A public score does not
+establish generalization to unseen tickets.
 
-Before freezing a version, validate its implementations, reproduce each
-repair failure, balance verification labels by skill where possible, and
-test that protected scenarios reject relevant faulty solutions. Use
-domains and solution shapes independent of the training corpus and public
-few-shots. Assign an immutable version and store its ordered file hashes.
-After the scoring window closes, release the version for reproducibility
-and use a fresh held-back version for future headline scores.
+| Section | Current v1 scope | Extension areas |
+|---|---|---|
+| Vernac Technology | Syntax, diagnosis and repair. Controlled worker actions exercise writing and compiler feedback on the same fixtures. | Dedicated tool workflow tasks and deeper recovery cases. |
+| DDD Modeling | Multi-file implementations with prescribed boundaries and cross-namespace imports | Explicit module descriptors, existing-project extensions and broader domain models. |
+| DDD Architecture | A greenfield pilot and a brownfield compatibility pilot | Larger boundary decisions, integration contracts and independent reviewer calibration. |
+
+Each architecture pilot includes two distinct executable reference
+layouts and explicit 0–2 anchors for ubiquitous language, boundaries and
+trade-offs. The evaluator checks the functional contract and captures the
+decision note. Human reviewers record qualitative ratings separately.
+The preview has no combined architecture grade and does not rank one
+valid layout as canonical. Compare reviewers' independent assessments
+before drawing conclusions from the rubric. A failure of required
+behavior remains visible regardless of qualitative ratings.
+
+Future versions can hold the scored tasks back during a measurement
+window. Implementation of that policy is deferred until the public
+protocol has been exercised and calibrated.

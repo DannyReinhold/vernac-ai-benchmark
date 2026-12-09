@@ -1,0 +1,23 @@
+{
+  "id": "valid-carrier",
+  "kind": "verification",
+  "skill": "validation",
+  "prompt": "Use namespace preview.validcarrier. Assess the supplied BatchSize model. The intended contract is multiples of four in the inclusive interval 4 to 24.",
+  "start": {
+    "src/main/vernac/preview/validcarrier/model.vernac": "namespace preview.validcarrier;\nvalue BatchSize(int units) validates {\n    require ((self units >= 4) && (self units <= 24) && (self units % 4 == 0)) else UnsupportedBatch.\n};\n"
+  },
+  "checks": {
+    "src/test/vernac/preview/validcarrier/checks.vernac": "namespace preview.validcarrier;\nsuite Contract {\n    scenario acceptsBothLimits {\n        given low = BatchSize(4);\n        given high = BatchSize(24);\n        expect low.units equals 4;\n        expect high.units equals 24;\n    }\n    scenario rejectsWrongMultiple {\n        expect BatchSize(7) is invalid;\n    }\n    scenario rejectsOutside {\n        expect BatchSize(0) is invalid;\n        expect BatchSize(28) is invalid;\n    }\n}\n"
+  },
+  "scenarios": [
+    "preview.validcarrier.Contract.acceptsBothLimits",
+    "preview.validcarrier.Contract.rejectsWrongMultiple",
+    "preview.validcarrier.Contract.rejectsOutside"
+  ],
+  "editable": [],
+  "reference": {
+    "verdict": "valid"
+  },
+  "section": "vernac-technology",
+  "subarea": "diagnosis"
+}

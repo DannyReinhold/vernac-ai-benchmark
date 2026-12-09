@@ -3,12 +3,13 @@
 const table = document.querySelector("#leaderboard");
 const statusLine = document.querySelector("#result-status");
 const suite = document.querySelector("#suite");
+const section = document.querySelector("#section");
 const track = document.querySelector("#track");
 const body = table.querySelector("tbody");
 const score = ({ passed, total }) => `${passed}/${total}`;
 
 function render(results) {
-  const matching = results.filter(row => row.track === track.value && (!suite.value || row.suite === suite.value));
+  const matching = results.filter(row => row.track === track.value && row.section === section.value && (!suite.value || row.suite === suite.value));
   body.replaceChildren();
   for (const result of matching) {
     const row = body.insertRow();
@@ -37,6 +38,7 @@ fetch("results.json").then(response => {
     suite.add(new Option(name, name));
   }
   suite.addEventListener("change", () => render(results));
+  section.addEventListener("change", () => render(results));
   track.addEventListener("change", () => render(results));
   render(results);
 }).catch(() => {

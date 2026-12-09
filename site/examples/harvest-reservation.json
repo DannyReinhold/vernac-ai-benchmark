@@ -1,0 +1,53 @@
+{
+  "id": "harvest-reservation",
+  "section": "ddd-architecture",
+  "subarea": "greenfield",
+  "kind": "implementation",
+  "skill": "greenfield",
+  "prompt": "Use namespace orchard.reservations. A reservation starts provisional and confirming it makes the commitment firm. Repeated confirmation is rejected with AlreadyConfirmed. Expose Reservation with Phase and confirm() as the review surface. Choose how to organize the reservation lifecycle and its language from scratch. Explain what should own the confirmation rule and whether to split lifecycle types from behavior.",
+  "start": {},
+  "editable": [
+    "src/main/vernac/orchard/reservations/model.vernac",
+    "src/main/vernac/orchard/reservations/language.vernac"
+  ],
+  "checks": {
+    "src/test/vernac/orchard/reservations/acceptance.vernac": "namespace orchard.reservations;\n\nsuite Acceptance {\n    scenario confirmsProvisional {\n        given item = Reservation(Phase.PROVISIONAL);\n        when item.confirm();\n        expect item.phase equals Phase.CONFIRMED;\n    }\n    scenario preservesConfirmedOnRejection {\n        given item = Reservation(Phase.CONFIRMED);\n        when item.confirm() rejects AlreadyConfirmed;\n        expect item.phase equals Phase.CONFIRMED;\n    }\n}\n"
+  },
+  "scenarios": [
+    "orchard.reservations.Acceptance.confirmsProvisional",
+    "orchard.reservations.Acceptance.preservesConfirmedOnRejection"
+  ],
+  "reference": {
+    "files": {
+      "src/main/vernac/orchard/reservations/model.vernac": "namespace orchard.reservations;\nid ReservationId;\naggregate Reservation[ReservationId](mut Phase phase) behavior {\n    modify void confirm() vernac {\n        require (self phase == Phase PROVISIONAL) else AlreadyConfirmed.\n        self phase = Phase CONFIRMED.\n    }\n} list Reservations;\n",
+      "src/main/vernac/orchard/reservations/language.vernac": "namespace orchard.reservations;\nvalue Phase = PROVISIONAL | CONFIRMED;\n"
+    },
+    "decision": "The aggregate owns confirmation and rejects a repeat. Phase names are public. Keeping the type in a separate file lets callers retain their contract without adding a separate bounded context."
+  },
+  "rubric": {
+    "language": [
+      "No consistent distinction between provisional and confirmed commitments.",
+      "Uses phase terms consistently at the public surface.",
+      "Captures both domain states and the rejection consistently in code and decision note."
+    ],
+    "boundaries": [
+      "Confirmation rules are bypassable through the required public workflow.",
+      "Confirmation is encapsulated in the commitment aggregate.",
+      "Owns the rule in the aggregate and explains why no external context needs to coordinate it."
+    ],
+    "tradeoffs": [
+      "Missing decision or decision contradicts the source.",
+      "Explains the chosen location for lifecycle types.",
+      "Compares co-location and separation and explains compatibility or coupling costs using the actual files."
+    ]
+  },
+  "alternatives": [
+    {
+      "files": {
+        "src/main/vernac/orchard/reservations/model.vernac": "namespace orchard.reservations;\nid ReservationId;\nvalue Phase = PROVISIONAL | CONFIRMED;\n\naggregate Reservation[ReservationId](mut Phase phase) behavior {\n    modify void confirm() vernac {\n        require (self phase == Phase PROVISIONAL) else AlreadyConfirmed.\n        self phase = Phase CONFIRMED.\n    }\n} list Reservations;\n",
+        "src/main/vernac/orchard/reservations/language.vernac": "namespace orchard.reservations;\n"
+      },
+      "decision": "The confirmation invariant and phase type are co-located because their lifecycle changes together. Separating files could help navigation without requiring a new context or breaking the public API."
+    }
+  ]
+}

@@ -4,12 +4,14 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch as mock_patch
 
-from benchmark.__main__ import ROOT, evaluate, frozen_suite, load, prompt, run_matrix, unique_keys
+from benchmark.__main__ import ROOT, evaluate, evaluate_native, frozen_suite, load, prompt, run_matrix, unique_keys
 from benchmark.compare import compare, read
 from benchmark.grader import patch
+from benchmark.review import review
 
 
 class Grader:
@@ -30,7 +32,7 @@ def completion(value):
 
 class BenchmarkTest(unittest.TestCase):
     def setUp(self):
-        _, tickets = frozen_suite(ROOT / "examples/suite.json")
+        _, tickets = frozen_suite(ROOT / "tasks/v1/suite.json")
         self.ticket = next(ticket for ticket in tickets if ticket["kind"] == "implementation")
         self.grader = Grader()
 
@@ -73,9 +75,9 @@ class BenchmarkTest(unittest.TestCase):
         self.assertEqual(len(calls), 2)
 
     def test_full_matrix_records_both_arms_tracks_and_profiles(self):
-        suite_path = ROOT / "examples/suite.json"
+        suite_path = ROOT / "tasks/v1/suite.json"
         suite, _ = frozen_suite(suite_path)
-        protocol = load(ROOT / "protocol/v0.1.json")
+        protocol = load(ROOT / "protocol/v1.0.json")
         config = load(ROOT / "benchmark.example.json")
         self.grader.identity = {"mode": "fixture"}
 
@@ -101,6 +103,50 @@ class BenchmarkTest(unittest.TestCase):
             self.assertTrue(all(result["transitions"] == {"pass→pass": 1}
                                 for result in compare(folder, folder)))
 
+    def test_native_agent_handoff_scores_only_editable_workspace(self):
+        with tempfile.TemporaryDirectory() as work:
+            runner = Path(work) / "adapter.py"
+            expected = self.ticket["reference"]["files"]
+            runner.write_text(
+                "import json, sys\nfrom pathlib import Path\n"
+                "request = json.loads(Path(sys.argv[1]).read_text())\n"
+                f"files = {expected!r}\n"
+                "for name, text in files.items():\n"
+                "    path = Path(request['workspace']) / name\n"
+                "    path.parent.mkdir(parents=True, exist_ok=True)\n"
+                "    path.write_text(text)\n"
+                "Path(request['response']).write_text('{}')\n"
+            )
+            passed, evidence, calls = evaluate_native(
+                self.ticket, prompt(self.ticket, "native", "bare", ""),
+                {"agent_argv": [sys.executable, str(runner)]}, self.grader,
+                {"native_timeout_seconds": 5}, None)
+        self.assertTrue(passed)
+        self.assertEqual(evidence["candidate"], {**self.ticket["start"], **expected})
+        self.assertEqual(calls[0]["exit_code"], 0)
+
+    def test_architecture_reviews_bind_exact_candidate_and_note(self):
+        _, tickets = frozen_suite(ROOT / "tasks/v1/suite.json")
+        ticket = next(t for t in tickets if t["section"] == "ddd-architecture")
+        passed, evidence, _ = evaluate(ticket, "oneshot", [],
+                                       lambda _: completion(ticket["reference"]), self.grader, {})
+        self.assertTrue(passed)
+        self.assertEqual(evidence["architecture_review"], "pending")
+        key = {"model": "m", "track": "oneshot", "profile": "bare", "ticket": ticket["id"]}
+        ratings = {name: {"score": 1, "evidence": "Model declaration and submitted rationale"}
+                   for name in ticket["rubric"]}
+        entry = {**key, "reviewer": "reviewer", "candidate_sha256": evidence["candidate_sha256"],
+                 "decision_sha256": evidence["decision_sha256"], "ratings": ratings}
+        with tempfile.TemporaryDirectory() as work:
+            results, input_file = (Path(work) / name for name in ("results.jsonl", "reviews.json"))
+            results.write_text(json.dumps({**key, "status": "pass", "evidence": evidence}) + "\n")
+            input_file.write_text(json.dumps([entry]))
+            self.assertEqual(review(results, input_file)["reviews"][0]["functional_status"], "pass")
+            entry["decision_sha256"] = "modified"
+            input_file.write_text(json.dumps([entry]))
+            with self.assertRaisesRegex(ValueError, "decision hash mismatch"):
+                review(results, input_file)
+
     def test_infrastructure_error_blocks_comparison(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
@@ -114,7 +160,7 @@ class BenchmarkTest(unittest.TestCase):
                 read(folder)
 
     def test_site_preview_copies_match_the_frozen_suite(self):
-        for path in (ROOT / "examples").glob("*.json"):
+        for path in (ROOT / "tasks/v1").glob("*.json"):
             self.assertEqual(path.read_bytes(), (ROOT / "site/examples" / path.name).read_bytes())
 
 

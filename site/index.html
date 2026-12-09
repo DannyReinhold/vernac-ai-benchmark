@@ -17,7 +17,7 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <p class="edition">Public preview</p>
+          <p class="edition">Public version 1</p>
           <h1>How well do AI models work with Vernac?</h1>
           <p class="intro">Implement, repair, and verify Vernac workspaces. Compare base and fine-tuned models with and without a reference prompt.</p>
           <a class="button" href="#results">View results <span aria-hidden="true">↓</span></a>
@@ -35,8 +35,9 @@
     <section id="results" class="wrap section">
       <h2>Results</h2>
       <div class="filters">
+        <label>Section <select id="section"><option value="vernac-technology">Vernac Technology</option><option value="ddd-modeling">DDD Modeling</option><option value="ddd-architecture">DDD Architecture</option></select></label>
         <label>Suite <select id="suite"><option value="">All suites</option></select></label>
-        <label>Track <select id="track"><option value="oneshot">One-shot</option><option value="worker">Worker</option></select></label>
+        <label>Track <select id="track"><option value="oneshot">One-shot</option><option value="worker">Controlled worker</option><option value="native">Native agent</option></select></label>
       </div>
       <p id="result-status" aria-live="polite">Loading results…</p>
       <div class="table-wrap">
@@ -51,16 +52,16 @@
       <div class="columns">
         <article><h3>One-shot</h3><p>One response, independent execution checks, and a blind verdict for verification tasks.</p></article>
         <article><h3>Worker</h3><p>A fixed request budget with workspace writes and compiler feedback. Acceptance uses protected checks.</p></article>
-        <article><h3>Held-back suites</h3><p>Evaluation tasks remain private until their benchmark version is retired. Public preview fixtures are for practice.</p></article>
+        <article><h3>Held-back suites</h3><p>Evaluation tasks remain private until their benchmark version is retired. Public version 1 fixtures are for practice.</p></article>
       </div>
       <a href="https://github.com/DannyReinhold/vernac-ai-benchmark/blob/main/docs/methodology.md">Read the protocol on GitHub ↗</a>
     </section>
     <section id="tasks" class="wrap section">
       <h2>Example tasks</h2>
       <div class="columns">
-        <article><h3>Implementation</h3><ul><li><a href="examples/batch-quantity.json">Bounded batch quantity</a></li><li><a href="examples/cycle-transition.json">Seal a workflow cycle</a></li></ul></article>
-        <article><h3>Repair</h3><ul><li><a href="examples/carrier-rule.json">Repair a range guard</a></li><li><a href="examples/seal-repair.json">Restore a state transition</a></li></ul></article>
-        <article><h3>Verification</h3><ul><li><a href="examples/valid-carrier.json">Assess a quantity rule</a></li><li><a href="examples/invalid-seal.json">Assess a cycle model</a></li></ul></article>
+        <article><h3>Vernac Technology</h3><ul><li><a href="examples/batch-quantity.json">Implement a bounded quantity</a></li><li><a href="examples/carrier-rule.json">Repair a range guard</a></li><li><a href="examples/invalid-seal.json">Verify a cycle model</a></li></ul></article>
+        <article><h3>DDD Modeling</h3><ul><li><a href="examples/batch-plan.json">Model a batch plan</a></li><li><a href="examples/haul-plan.json">Model a haul plan</a></li></ul></article>
+        <article><h3>DDD Architecture</h3><ul><li><a href="examples/harvest-reservation.json">Design a reservation lifecycle</a></li><li><a href="examples/rehearsal-extension.json">Extend a rehearsal model</a></li></ul></article>
       </div>
     </section>
   </main>

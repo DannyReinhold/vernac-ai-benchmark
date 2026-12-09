@@ -1,0 +1,55 @@
+{
+  "id": "rehearsal-extension",
+  "section": "ddd-architecture",
+  "subarea": "brownfield",
+  "kind": "repair",
+  "skill": "brownfield",
+  "prompt": "Use namespace studio.rehearsal. A rehearsal starts provisional and confirming it makes the commitment firm. Repeated confirmation is rejected with AlreadyConfirmed. Expose Rehearsal with Phase and confirm() as the review surface. An existing public commitment model must keep its identity, constructor and phase names. Add confirmation without disrupting callers. Explain what should own the confirmation rule and whether to split lifecycle types from behavior.",
+  "start": {
+    "src/main/vernac/studio/rehearsal/model.vernac": "namespace studio.rehearsal;\nid RehearsalId;\nvalue Phase = PROVISIONAL | CONFIRMED;\naggregate Rehearsal[RehearsalId](mut Phase phase) list Rehearsals;\n"
+  },
+  "editable": [
+    "src/main/vernac/studio/rehearsal/model.vernac",
+    "src/main/vernac/studio/rehearsal/language.vernac"
+  ],
+  "checks": {
+    "src/test/vernac/studio/rehearsal/acceptance.vernac": "namespace studio.rehearsal;\n\nsuite Acceptance {\n    scenario confirmsProvisional {\n        given item = Rehearsal(Phase.PROVISIONAL);\n        when item.confirm();\n        expect item.phase equals Phase.CONFIRMED;\n    }\n    scenario preservesConfirmedOnRejection {\n        given item = Rehearsal(Phase.CONFIRMED);\n        when item.confirm() rejects AlreadyConfirmed;\n        expect item.phase equals Phase.CONFIRMED;\n    }\n}\n"
+  },
+  "scenarios": [
+    "studio.rehearsal.Acceptance.confirmsProvisional",
+    "studio.rehearsal.Acceptance.preservesConfirmedOnRejection"
+  ],
+  "reference": {
+    "files": {
+      "src/main/vernac/studio/rehearsal/model.vernac": "namespace studio.rehearsal;\nid RehearsalId;\naggregate Rehearsal[RehearsalId](mut Phase phase) behavior {\n    modify void confirm() vernac {\n        require (self phase == Phase PROVISIONAL) else AlreadyConfirmed.\n        self phase = Phase CONFIRMED.\n    }\n} list Rehearsals;\n",
+      "src/main/vernac/studio/rehearsal/language.vernac": "namespace studio.rehearsal;\nvalue Phase = PROVISIONAL | CONFIRMED;\n"
+    },
+    "decision": "The aggregate owns confirmation and rejects a repeat. Phase names are public. Keeping the type in a separate file lets callers retain their contract without adding a separate bounded context."
+  },
+  "rubric": {
+    "language": [
+      "No consistent distinction between provisional and confirmed commitments.",
+      "Uses phase terms consistently at the public surface.",
+      "Captures both domain states and the rejection consistently in code and decision note."
+    ],
+    "boundaries": [
+      "Confirmation rules are bypassable through the required public workflow.",
+      "Confirmation is encapsulated in the commitment aggregate.",
+      "Owns the rule in the aggregate and explains why no external context needs to coordinate it."
+    ],
+    "tradeoffs": [
+      "Missing decision or decision contradicts the source.",
+      "Explains the chosen location for lifecycle types.",
+      "Compares co-location and separation and explains compatibility or coupling costs using the actual files."
+    ]
+  },
+  "alternatives": [
+    {
+      "files": {
+        "src/main/vernac/studio/rehearsal/model.vernac": "namespace studio.rehearsal;\nid RehearsalId;\nvalue Phase = PROVISIONAL | CONFIRMED;\n\naggregate Rehearsal[RehearsalId](mut Phase phase) behavior {\n    modify void confirm() vernac {\n        require (self phase == Phase PROVISIONAL) else AlreadyConfirmed.\n        self phase = Phase CONFIRMED.\n    }\n} list Rehearsals;\n",
+        "src/main/vernac/studio/rehearsal/language.vernac": "namespace studio.rehearsal;\n"
+      },
+      "decision": "The confirmation invariant and phase type are co-located because their lifecycle changes together. Separating files could help navigation without requiring a new context or breaking the public API."
+    }
+  ]
+}
